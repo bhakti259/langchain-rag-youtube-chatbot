@@ -9,17 +9,24 @@ A Retrieval-Augmented Generation (RAG) application that fetches YouTube video tr
 - **Embedding Generation**: Uses OpenAI's text-embedding-3-small model for vector representations
 - **Vector Storage**: Stores embeddings in FAISS vector database for efficient similarity search
 - **Semantic Retrieval**: Retrieves top-k most relevant chunks based on query similarity
+- **Prompt Engineering**: Creates context-aware prompts combining questions with retrieved content
+- **LLM Generation**: Generates accurate answers using GPT-3.5-turbo based on retrieved context
 - **Metadata Tracking**: Maintains source and chunk index information for retrieved content
 
 ## RAG Pipeline
 
-The application implements a complete RAG indexing pipeline:
+The application implements a complete RAG pipeline:
 
+**INDEXING:**
 1. **INDEXING 1a: Document loading** - Fetch YouTube transcript
 2. **INDEXING 1b: Text splitting** - Split into chunks (size: 1000, overlap: 200)
-3. **INDEXING 1c: Embedding generation** - Create vector embeddings using OpenAI
+3. **INDEXING 1c: Embedding generation** - Create vector embeddings using OpenAI text-embedding-3-small
 4. **INDEXING 1d: Storing in vector store** - Store in FAISS with metadata
+
+**RETRIEVAL & GENERATION:**
 5. **STEP 2: Create retriever** - Set up similarity search retriever (top 4 results)
+6. **STEP 3: Augmentation** - Create prompt template and combine question with retrieved context
+7. **STEP 4: Generation** - Generate answer using GPT-3.5-turbo with the augmented prompt
 
 ## Prerequisites
 
@@ -56,12 +63,18 @@ python main.py
 
 The application will:
 1. Fetch the transcript from the specified YouTube video
-2. Split the text into chunks
-3. Generate embeddings and store in FAISS vector database
-4. Test the retriever with a sample query: "what is deepmind"
-5. Display the top 4 most relevant document chunks
+2. Split the text into chunks with Document objects
+3. Generate embeddings using OpenAI text-embedding-3-small
+4. Store embeddings in FAISS vector database
+5. Create a similarity search retriever
+6. Test with query: "what is deepmind"
+7. Display the top 4 most relevant document chunks
+8. Generate a prompt combining the question with retrieved context
+9. Use GPT-3.5-turbo to generate a concise answer based on the context
 
-**To use a different video:** Change the `video_id` variable in `main.py` (line 21)
+**To use a different video:** Change the `video_id` variable in `main.py` (line 22)
+
+**To ask different questions:** Change the `query` variable in `main.py` (line 107)
 
 ## Project Structure
 
@@ -131,9 +144,28 @@ Vector store created with 168 documents
 
 Retriever created (similarity search, top 4 chunks)
 
+Prompt template created
+
 Query: 'what is deepmind'
 Retrieved 4 relevant documents:
 Document 1: ...
+Document 2: ...
+
+Context created by concatenating 4 documents
+Context length: 3847 characters
+
+Final prompt generated:
+==================================================
+You are an assistant for question-answering tasks...
+==================================================
+
+LLM initialized (gpt-3.5-turbo)
+
+Generated Answer:
+--------------------------------------------------
+DeepMind is a British AI research lab founded in 2010...
+--------------------------------------------------
+```
 ```
 
 ## Configuration
