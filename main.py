@@ -82,6 +82,26 @@ def main():
     )
     print("Retriever created (similarity search, top 4 chunks)\n")
     
+    # =============================================================
+    # STEP 3: AUGMENTATION - Prompt creation (Question + Context)
+    # ===============================================
+    prompt_template = """You are an assistant for question-answering tasks. 
+Use the following pieces of retrieved context to answer the question. 
+If you don't know the answer, just say that you don't know. 
+Use three sentences maximum and keep the answer concise.
+
+Question: {question}
+
+Context: {context}
+
+Answer:"""
+    
+    prompt = PromptTemplate(
+        template=prompt_template,
+        input_variables=["question", "context"]
+    )
+    print("Prompt template created\n")
+    
     # Test retriever with a query
     query = "what is deepmind"
     relevant_docs = retriever.invoke(query)
@@ -91,6 +111,34 @@ def main():
         print(f"Document {i}:")
         print(f"Content: {doc.page_content[:200]}...")
         print(f"Metadata: {doc.metadata}\n")
+    
+    # Concatenate page_content from all relevant documents as we can nit send 4 different docs to LLM
+    context = "\n\n".join([doc.page_content for doc in relevant_docs])
+    print(f"Context created by concatenating {len(relevant_docs)} documents")
+    print(f"Context length: {len(context)} characters\n")
+    
+    # Invoke the prompt with context and question
+    final_prompt = prompt.invoke({"question": query, "context": context})
+    print("Final prompt generated:")
+    print("="*50)
+    print(final_prompt.text)
+    print("="*50)
+    
+    # ========================================
+    # STEP 4: Generation
+    # ========================================
+    llm = ChatOpenAI(
+        model="gpt-3.5-turbo",
+        temperature=0,
+        openai_api_key=openai_api_key
+    )
+    print("\nLLM initialized (gpt-3.5-turbo)\n")
+    
+    response = llm.invoke(final_prompt.text)
+    print("Generated Answer:")
+    print("-"*50)
+    print(response.content)
+    print("-"*50)
       
 
 
