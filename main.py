@@ -6,6 +6,8 @@ from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import PromptTemplate
 from langchain_core.documents import Document
+from langchain_core.runnables import RunnableParallel, RunnablePassthrough
+from langchain_core.output_parsers import StrOutputParser
 
 # Load environment variables from .env file
 load_dotenv()
@@ -139,6 +141,33 @@ Answer:"""
     print("-"*50)
     print(response.content)
     print("-"*50)
+    
+    # ========================================
+    # STEP 5: Building a chain
+    # ========================================
+    # Create a parallel chain that retrieves context and passes through the question
+    parallel_chain = RunnableParallel(
+        context=retriever | (lambda docs: "\n\n".join([doc.page_content for doc in docs])),
+        question=RunnablePassthrough()
+    )
+    print("\nParallel chain created (context retrieval + question passthrough)\n")
+    
+    # Test the chain
+    test_query = "what is demis"
+    chain_result = parallel_chain.invoke(test_query)
+    print(f"Chain Test Query: '{test_query}'")
+    print(f"Chain Output:")
+    print(f"  - Question: {chain_result['question']}")
+    print(f"  - Context length: {len(chain_result['context'])} characters\n")
+    
+    # Create string output parser
+    output_parser = StrOutputParser()
+    print("String output parser created\n")
+    
+    # Final chain: parallel retrieval -> prompt -> LLM -> output parser
+    main_chain = parallel_chain | prompt | llm | output_parser
+    main_chain.invoke("Can you summarize the video?")
+  
       
 
 
